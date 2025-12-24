@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPY Width River - S&P 500 Market Breadth</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1f3a 0%, #0a0e27 100%);
+            border-bottom: 1px solid #2a2f4a;
+            padding: 0.8rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        nav {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #4a9eff;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #b0b8d4;
+            text-decoration: none;
+            transition: color 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .nav-links a:hover {
+            color: #4a9eff;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .breadth-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, #1a2332 0%, #151b2e 100%);
+            border-radius: 12px;
+            border: 1px solid #2a2f4a;
+        }
+
+        .breadth-header h1 {
+            font-size: 2rem;
+            color: #4a9eff;
+            margin-bottom: 0.5rem;
+        }
+
+        .breadth-score {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #00ff88;
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .update-time {
+            color: #7a82a0;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            color: #4a9eff;
+            font-style: italic;
+        }
+
+        .market-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .market-card {
+            background: #151b2e;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid #2a2f4a;
+            transition: transform 0.3s, border-color 0.3s;
+        }
+
+        .market-card:hover {
+            transform: translateY(-3px);
+            border-color: #4a9eff;
+        }
+
+        .market-card h3 {
+            color: #7a82a0;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.8rem;
+        }
+
+        .market-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #e0e0e0;
+            margin-bottom: 0.5rem;
+        }
+
+        .market-change {
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .market-change.positive {
+            color: #00ff88;
+        }
+
+        .market-change.negative {
+            color: #ff4757;
+        }
+
+        .river-section {
+            background: #151b2e;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #2a2f4a;
+        }
+
+        .river-section h2 {
+            color: #4a9eff;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            background: #0d1220;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .feature-card {
+            background: #151b2e;
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid #2a2f4a;
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #4a9eff;
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            color: #4a9eff;
+            margin-bottom: 0.8rem;
+            font-size: 1.2rem;
+        }
+
+        .feature-card p {
+            color: #b0b8d4;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .info-section {
+            background: #151b2e;
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid #2a2f4a;
+            margin-bottom: 2rem;
+        }
+
+        .info-section h2 {
+            color: #4a9eff;
+            margin-bottom: 1rem;
+        }
+
+        .info-section p {
+            color: #b0b8d4;
+            margin-bottom: 1rem;
+            line-height: 1.8;
+        }
+
+        footer {
+            background: #0d1220;
+            border-top: 1px solid #2a2f4a;
+            padding: 2rem;
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: #7a82a0;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: #4a9eff;
+        }
+
+        .copyright {
+            color: #5a5f75;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        .support-button {
+            background: linear-gradient(135deg, #4a9eff 0%, #357abd 100%);
+            color: white;
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-top: 1rem;
+        }
+
+        .support-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(74, 158, 255, 0.4);
+        }
+
+        .error-message {
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid #ff4757;
+            color: #ff4757;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .chart-container {
+                height: 350px;
+            }
+
+            .breadth-score {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">SPY Width River</div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="breadth-header">
+            <h1>S&P 500 Market Breadth</h1>
+            <div class="breadth-score" id="breadthScore">--</div>
+            <div class="update-time" id="updateTime">Loading data...</div>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="market-dashboard" id="marketDashboard">
+            <div class="market-card">
+                <h3>S&P 500</h3>
+                <div class="market-value" id="sp500Price">--</div>
+                <div class="market-change" id="sp500Change">Loading...</div>
+            </div>
+            <div class="market-card">
+                <h3>NASDAQ</h3>
+                <div class="market-value" id="nasdaqPrice">--</div>
+                <div class="market-change" id="nasdaqChange">Loading...</div>
+            </div>
+            <div class="market-card">
+                <h3>DOW JONES</h3>
+                <div class="market-value" id="dowPrice">--</div>
+                <div class="market-change" id="dowChange">Loading...</div>
+            </div>
+            <div class="market-card">
+                <h3>VIX</h3>
+                <div class="market-value" id="vixPrice">--</div>
+                <div class="market-change" id="vixChange">Loading...</div>
+            </div>
+        </div>
+
+        <div class="river-section" id="breadth">
+            <h2>📊 River Width Plot - Market Breadth Visualization</h2>
+            <p style="color: #b0b8d4; margin-bottom: 1.5rem;">
+                Inspired by Minard's flow map, this visualization shows S&P 500 market breadth: 
+                <strong style="color: #00ff88;">Wider = Uptrend (Profit)</strong> | 
+                <strong style="color: #ff4757;">Narrower = Downtrend (Risk)</strong>
+            </p>
+            <div class="chart-container">
+                <canvas id="breadthChart"></canvas>
+            </div>
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #00ff88;"></div>
+                    <span>Strong Breadth (Up)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4a9eff;"></div>
+                    <span>Moderate Breadth</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff4757;"></div>
+                    <span>Weak Breadth (Down)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-links">
+            </div>
+            <div class="copyright">
+                Copyright © 2025 SPY Width River. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Yahoo Finance API proxy (using query1.finance.yahoo.com)
+        const SYMBOLS = {
+            sp500: '^GSPC',
+            nasdaq: '^IXIC',
+            dow: '^DJI',
+            vix: '^VIX'
+        };
+
+        let breadthChart;
+
+        async function fetchYahooData(symbol) {
+            try {
+                // Using CORS proxy to bypass browser restrictions
+                const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=3mo`;
+                const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+                const response = await fetch(proxyUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const result = data.chart.result[0];
+                
+                const quote = result.indicators.quote[0];
+                const timestamps = result.timestamp;
+                const closes = quote.close;
+                const currentPrice = result.meta.regularMarketPrice;
+                const previousClose = result.meta.chartPreviousClose;
+                const change = currentPrice - previousClose;
+                const changePercent = (change / previousClose) * 100;
+                
+                return {
+                    price: currentPrice,
+                    change: change,
+                    changePercent: changePercent,
+                    history: {
+                        timestamps: timestamps,
+                        closes: closes
+                    }
+                };
+            } catch (error) {
+                console.error(`Error fetching ${symbol}:`, error);
+                return null;
+            }
+        }
+
+        function updateMarketCard(id, data) {
+            if (!data) return;
+            
+            const priceEl = document.getElementById(`${id}Price`);
+            const changeEl = document.getElementById(`${id}Change`);
+            
+            priceEl.textContent = data.price.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            
+            const arrow = data.change >= 0 ? '▲' : '▼';
+            const className = data.change >= 0 ? 'positive' : 'negative';
+            
+            changeEl.className = `market-change ${className}`;
+            changeEl.textContent = `${arrow} ${Math.abs(data.changePercent).toFixed(2)}% (${data.change >= 0 ? '+' : ''}${data.change.toFixed(2)})`;
+        }
+
+        function calculateBreadth(sp500Data) {
+            if (!sp500Data || !sp500Data.history) return 50;
+            
+            const closes = sp500Data.history.closes.filter(c => c !== null);
+            const recentCloses = closes.slice(-20);
+            
+            let upDays = 0;
+            for (let i = 1; i < recentCloses.length; i++) {
+                if (recentCloses[i] > recentCloses[i - 1]) upDays++;
+            }
+            
+            const breadth = (upDays / (recentCloses.length - 1)) * 100;
+            return Math.round(breadth * 10) / 10;
+        }
+
+        function createBreadthChart(sp500Data) {
+            const ctx = document.getElementById('breadthChart').getContext('2d');
+            
+            if (!sp500Data || !sp500Data.history) {
+                // Fallback to demo data if API fails
+                const demoData = generateDemoRiverData();
+                createChartWithData(ctx, demoData.labels, demoData.data);
+                return;
+            }
+            
+            const timestamps = sp500Data.history.timestamps;
+            const closes = sp500Data.history.closes;
+            
+            const labels = [];
+            const breadthData = [];
+            
+            for (let i = 20; i < timestamps.length; i++) {
+                const date = new Date(timestamps[i] * 1000);
+                labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                
+                const recentCloses = closes.slice(i - 20, i).filter(c => c !== null);
+                let upDays = 0;
+                for (let j = 1; j < recentCloses.length; j++) {
+                    if (recentCloses[j] > recentCloses[j - 1]) upDays++;
+                }
+                const breadth = (upDays / (recentCloses.length - 1)) * 100;
+                breadthData.push(breadth);
+            }
+            
+            createChartWithData(ctx, labels, breadthData);
+        }
+
+        function generateDemoRiverData() {
+            const data = [];
+            const labels = [];
+            const today = new Date();
+            
+            for (let i = 60; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                
+                const trend = Math.sin(i / 10) * 30 + 50;
+                const noise = Math.random() * 10 - 5;
+                data.push(Math.max(20, Math.min(100, trend + noise)));
+            }
+            
+            return { labels, data };
+        }
+
+        function createChartWithData(ctx, labels, data) {
+            if (breadthChart) {
+                breadthChart.destroy();
+            }
+            
+            breadthChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Market Breadth',
+                        data: data,
+                        borderColor: '#4a9eff',
+                        backgroundColor: (context) => {
+                            const ctx = context.chart.ctx;
+                            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+                            gradient.addColorStop(0, 'rgba(0, 255, 136, 0.4)');
+                            gradient.addColorStop(0.5, 'rgba(74, 158, 255, 0.3)');
+                            gradient.addColorStop(1, 'rgba(255, 71, 87, 0.2)');
+                            return gradient;
+                        },
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#4a9eff',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: '#1a1f3a',
+                            titleColor: '#4a9eff',
+                            bodyColor: '#e0e0e0',
+                            borderColor: '#2a2f4a',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: '#2a2f4a',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#7a82a0',
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#2a2f4a',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#7a82a0',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            min: 0,
+                            max: 100
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        function showError(message) {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `
+                <div class="error-message">
+                    ⚠️ ${message} - Displaying demo data instead.
+                </div>
+            `;
+        }
+
+        async function loadMarketData() {
+            try {
+                const [sp500Data, nasdaqData, dowData, vixData] = await Promise.all([
+                    fetchYahooData(SYMBOLS.sp500),
+                    fetchYahooData(SYMBOLS.nasdaq),
+                    fetchYahooData(SYMBOLS.dow),
+                    fetchYahooData(SYMBOLS.vix)
+                ]);
+
+                if (sp500Data) {
+                    updateMarketCard('sp500', sp500Data);
+                    const breadth = calculateBreadth(sp500Data);
+                    document.getElementById('breadthScore').textContent = breadth.toFixed(1);
+                    createBreadthChart(sp500Data);
+                } else {
+                    showError('Unable to fetch market data');
+                    const demoData = generateDemoRiverData();
+                    const ctx = document.getElementById('breadthChart').getContext('2d');
+                    createChartWithData(ctx, demoData.labels, demoData.data);
+                    document.getElementById('breadthScore').textContent = '87.5';
+                }
+
+                if (nasdaqData) updateMarketCard('nasdaq', nasdaqData);
+                if (dowData) updateMarketCard('dow', dowData);
+                if (vixData) updateMarketCard('vix', vixData);
+
+                const now = new Date();
+                document.getElementById('updateTime').textContent = 
+                    `Updated @ ${now.toISOString().slice(0, 19).replace('T', ' ')}`;
+
+            } catch (error) {
+                console.error('Error loading market data:', error);
+                showError('Failed to load real-time data');
+                
+                const demoData = generateDemoRiverData();
+                const ctx = document.getElementById('breadthChart').getContext('2d');
+                createChartWithData(ctx, demoData.labels, demoData.data);
+                document.getElementById('breadthScore').textContent = '87.5';
+                document.getElementById('updateTime').textContent = 'Using demo data';
+            }
+        }
+
+        // Load data on page load
+        loadMarketData();
+
+        // Auto-refresh every 5 minutes during market hours
+        setInterval(loadMarketData, 5 * 60 * 1000);
+    </script>
+</body>
+</html>
